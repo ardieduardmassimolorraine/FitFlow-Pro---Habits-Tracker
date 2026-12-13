@@ -24,7 +24,7 @@ jobs:
           p = Path("app/src/main/java/com/fitflowpro/app/MainActivity.kt")
           s = p.read_text()
           needle = 'TextButton(onClick={if(exercises.size>1)exercises.removeAt(index)}){Text("Eliminar",color=RED)}'
-          insert = 'TextButton(onClick={if(index>0){val previous=exercises[index-1];exercises[index-1]=exercises[index];exercises[index]=previous}}){Text("↑")}\\n                                    TextButton(onClick={if(index<exercises.lastIndex){val next=exercises[index+1];exercises[index+1]=exercises[index];exercises[index]=next}}){Text("↓")}\\n                                    '
+          insert = 'TextButton(onClick={if(index>0){val previous=exercises[index-1];exercises[index-1]=exercises[index];exercises[index]=previous}}){Text("↑")};TextButton(onClick={if(index<exercises.lastIndex){val next=exercises[index+1];exercises[index+1]=exercises[index];exercises[index]=next}}){Text("↓")};'
           if needle not in s:
               raise SystemExit("Workout editor insertion point was not found")
           p.write_text(s.replace(needle, insert + needle, 1))
