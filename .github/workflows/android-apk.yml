@@ -13,59 +13,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Restore native Kotlin source
+      - name: Restore complete native source
         run: |
           mkdir -p app/src/main/java/com/fitflowpro/app
-          cat .build/main.00.b64 .build/main.01.b64 .build/main.02.b64 .build/main.03.b64 | base64 -d | gzip -d > app/src/main/java/com/fitflowpro/app/MainActivity.kt
+          cat .build/main.00.b64 .build/main.01.b64 .build/main.02.b64 .build/main.03.b64 .build/main.04.b64 | base64 -d | gzip -d > app/src/main/java/com/fitflowpro/app/MainActivity.kt
           test -s app/src/main/java/com/fitflowpro/app/MainActivity.kt
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("app/src/main/java/com/fitflowpro/app/MainActivity.kt")
-          s = p.read_text()
-          replacements = [
-              ("    private var stepSensor: Sensor? = null\n", "    private var stepSensor: Sensor? = null\n    private var stepDetectorSensor: Sensor? = null\n    private var usingStepDetector = false\n"),
-              ("        stepSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)\n", "        stepSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)\n        stepDetectorSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR)\n"),
-              ('''    private fun startSteps() {
-                  val s=stepSensor ?: run { statusMessage="Este dispositivo no tiene sensor de pasos"; return }
-                  if(Build.VERSION.SDK_INT>=29 && ContextCompat.checkSelfPermission(this,Manifest.permission.ACTIVITY_RECOGNITION)!=PackageManager.PERMISSION_GRANTED) { activityPermission.launch(Manifest.permission.ACTIVITY_RECOGNITION); return }
-                  sensorBase=-1f; sensorManager.registerListener(this,s,SensorManager.SENSOR_DELAY_NORMAL); sensorActive=true
-              }
-              private fun stopSteps(){sensorManager.unregisterListener(this);sensorActive=false}
-              override fun onSensorChanged(event: SensorEvent) { if(event.sensor.type==Sensor.TYPE_STEP_COUNTER){ if(sensorBase<0) sensorBase=event.values[0]-steps; steps=(event.values[0]-sensorBase).toInt().coerceAtLeast(0); prefs.edit().putInt("steps_${today()}",steps).apply() } }
-          ''', '''    private fun startSteps() {
-                  val counter=stepSensor
-                  val detector=stepDetectorSensor
-                  if(counter==null && detector==null) { statusMessage="Este dispositivo no ofrece un sensor de pasos compatible"; return }
-                  if(Build.VERSION.SDK_INT>=29 && ContextCompat.checkSelfPermission(this,Manifest.permission.ACTIVITY_RECOGNITION)!=PackageManager.PERMISSION_GRANTED) { activityPermission.launch(Manifest.permission.ACTIVITY_RECOGNITION); return }
-                  sensorBase=-1f
-                  usingStepDetector=counter==null
-                  sensorManager.registerListener(this,counter?:detector!!,SensorManager.SENSOR_DELAY_NORMAL)
-                  sensorActive=true
-                  statusMessage=if(usingStepDetector) "Contando pasos con el detector de movimiento" else "Contador de pasos activado"
-              }
-              private fun stopSteps(){sensorManager.unregisterListener(this);sensorActive=false}
-              override fun onSensorChanged(event: SensorEvent) {
-                  when(event.sensor.type){
-                      Sensor.TYPE_STEP_COUNTER -> { if(sensorBase<0) sensorBase=event.values[0]-steps; steps=(event.values[0]-sensorBase).toInt().coerceAtLeast(0) }
-                      Sensor.TYPE_STEP_DETECTOR -> { steps++ }
-                  }
-                  prefs.edit().putInt("steps_${today()}",steps).apply()
-              }
-          '''),
-              ("    private fun scheduleWater(){if(Build.VERSION.SDK_INT>=33", "    private fun scheduleWater(){if(waterInterval<=0){cancelWater();return};if(Build.VERSION.SDK_INT>=33"),
-              ("NumberField(\"Intervalo en minutos\",waterInterval){waterInterval=it.coerceIn(15,1440);saveAll()};", "listOf(30,45,60,90,0).chunked(3).forEach{options->Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){options.forEach{minutes->FilterChip(selected=waterInterval==minutes,onClick={waterInterval=minutes;saveAll();if(minutes==0){cancelWater();statusMessage=\"Recordatorios desactivados\"}},label={Text(if(minutes==0)\"Nunca\" else \"$minutes min\")})}}};")
-          ]
-          for old, new in replacements:
-              if old not in s:
-                  raise SystemExit("Missing source patch anchor: " + old[:90].replace("\\n", " "))
-              s = s.replace(old, new, 1)
-          old = 'if(stepSensor==null)"El dispositivo no informa un sensor de pasos de hardware."'
-          new = 'if(stepSensor==null && stepDetectorSensor==null)"El dispositivo no informa un sensor de pasos compatible."'
-          if old not in s:
-              raise SystemExit("Missing step sensor status label")
-          s = s.replace(old, new, 1)
-          p.write_text(s)
-          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
