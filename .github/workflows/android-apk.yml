@@ -19,6 +19,8 @@ jobs:
           cat .build/main.00.b64 .build/main.01.b64 .build/main.02.b64 .build/main.03.b64 | base64 -d | gzip -d > app/src/main/java/com/fitflowpro/app/MainActivity.kt
           test -s app/src/main/java/com/fitflowpro/app/MainActivity.kt
           sed -i 's/@Composable private fun Stat(/@Composable private fun RowScope.Stat(/' app/src/main/java/com/fitflowpro/app/MainActivity.kt
+          sed -i 's/OutlinedButton(onClick=skipPhase)/OutlinedButton(onClick={skipPhase()})/' app/src/main/java/com/fitflowpro/app/MainActivity.kt
+          sed -i 's/TextButton(onClick=cancelWater)/TextButton(onClick={cancelWater()})/' app/src/main/java/com/fitflowpro/app/MainActivity.kt
           python3 - <<'PY'
           from pathlib import Path
           p = Path("app/src/main/java/com/fitflowpro/app/MainActivity.kt")
